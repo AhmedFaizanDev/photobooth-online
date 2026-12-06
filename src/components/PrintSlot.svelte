@@ -5,6 +5,7 @@
   let { src, onprinted }: { src: string; onprinted: () => void } = $props();
   let print: HTMLImageElement, slot: HTMLElement, sheen: HTMLElement;
   let finished = false;
+  let finishedView = $state(false);
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -15,6 +16,7 @@
     // A stepper motor feeds the print out in four detents.
     for (let i = 1; i <= 4 && !finished; i++) {
       sfx.motor(undefined, 0.42);
+      navigator.vibrate?.(14); // a detent you can feel, where phones allow it
       await print.animate([{ transform: `translateY(${-100 + (i - 1) * 25}%)` }, { transform: `translateY(${-100 + i * 25}%)` }], {
         duration: 440, easing: "cubic-bezier(.3,.7,.25,1)", fill: "forwards",
       }).finished;
@@ -29,6 +31,7 @@
   function done() {
     if (finished) return;
     finished = true;
+    finishedView = true;
     print.getAnimations().forEach((a) => a.cancel());
     print.style.transform = "none";
     slot.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-12px)" }], { duration: 600, fill: "both", easing: "ease-in" });
@@ -44,7 +47,7 @@
 
 <div class="printer">
   <div class="slot" bind:this={slot} aria-hidden="true">
-    <span class="screw"></span><span class="plate">North Pole Post · Delivery</span><span class="screw"></span>
+    <span class="screw"></span><span class="lamp" class:on={!finishedView}></span><span class="plate">Delivery slot</span><span class="screw"></span>
     <span class="mouth"></span>
   </div>
   <button class="feed" onclick={done} aria-label="Skip the printing animation">
@@ -79,9 +82,8 @@
       0 14px 30px -10px #000c;
   }
   .plate {
-    font: 600 calc(var(--sw) * 0.026) var(--cond);
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    margin-top: calc(var(--sw) * 0.02);
+    font: 500 calc(var(--sw) * 0.04) var(--serif);
     color: #3a2a10;
     text-shadow: 0 1px 0 #fff6;
   }
@@ -115,6 +117,27 @@
   }
   .paper {
     position: relative;
+  }
+  .lamp {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    width: calc(var(--sw) * 0.018);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #4a1512;
+    box-shadow: inset 0 1px 1px #0008;
+  }
+  .lamp.on {
+    background: #ff5a44;
+    box-shadow: 0 0 8px 2px #ff5a4499, inset 0 -1px 1px #0006;
+    animation: blink 0.9s steps(2) infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.35;
+    }
   }
   img {
     display: block;
