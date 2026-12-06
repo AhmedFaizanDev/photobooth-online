@@ -1,0 +1,33 @@
+{
+  "name": "north-pole-post",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "db:local": "wrangler d1 migrations apply npp --local",
+    "deploy": "vite build && wrangler d1 migrations apply npp --remote && wrangler deploy",
+    "test:api": "node scripts/api-check.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.0"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/oswald": "^5.3.0",
+    "@fontsource/courier-prime": "^5.3.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261201.1": true,
+    "esbuild@0.28.2": true
+  }
+}

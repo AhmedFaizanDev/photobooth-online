@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f2e8" />
+    <title>North Pole Post · Christmas Photo Booth</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/" aria-label="North Pole Post home"
+        ><span class="brand-stamp" aria-hidden="true"></span>North Pole Post</a
+      >
+      <nav>
+        <button id="help">How it works</button><span class="separator"></span
+        ><button id="sound" aria-pressed="true"></button>
+      </nav>
+    </header>
+    <main class="counter">
+      <section class="story" id="story"></section>
+      <section class="stage" aria-label="Photo strip" id="stage"></section>
+      <aside class="desk" id="desk"></aside>
+    </main>
+    <footer>
+      <span class="footer-mark">N<span>✧</span>P</span
+      ><span>North Pole Post</span><i></i><span>Christmas correspondence</span>
+    </footer>
+    <dialog aria-labelledby="dialog-title">
+      <button id="close" aria-label="Close dialog">×</button>
+      <div id="dialog-body"></div>
+    </dialog>
+    <input id="files" type="file" accept="image/*" multiple hidden />
+    <div id="announce" class="sr" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

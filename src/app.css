@@ -1,0 +1,280 @@
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/fraunces/full-italic.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
+@import "@fontsource-variable/oswald/index.css";
+
+:root {
+  --felt-0: #0b1a13;
+  --felt-1: #132a1f;
+  --felt-2: #1f4031;
+  --cream: #f3ecdf;
+  --cream-2: #e9dfcc;
+  --kraft: #c8ac80;
+  --ink: #1c1a17;
+  --ink-2: #4b463d;
+  --crimson: #a3302b;
+  --crimson-2: #c2463d;
+  --pine: #24493a;
+  --brass: #b8955a;
+  --brass-2: #e3c88e;
+
+  --fg: #efe6d4;
+  --fg-dim: #b9b19e;
+  --rule: #ffffff1f;
+  --accent: #e2b27a;
+
+  --serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
+  --mono: "Courier Prime", "Courier New", monospace;
+  --cond: "Oswald Variable", "Arial Narrow", sans-serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --sw: clamp(250px, min(calc((100svh - 150px) * 0.56), 31vw), 440px);
+  color-scheme: dark;
+}
+
+html[data-lamp] {
+  --fg: #1c1a17;
+  --fg-dim: #5a5346;
+  --rule: #1c1a1722;
+  --accent: #a3302b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  overflow-x: clip;
+}
+
+body {
+  background: var(--felt-1);
+  color: var(--fg);
+  font: 16px/1.55 var(--serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  transition: color 1.2s var(--ease-io);
+}
+
+/* The desk: pine felt, a lamp overhead, and the felt's nap. */
+.desk {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 75% at 50% -10%, #2c5a45 0%, transparent 60%),
+    radial-gradient(90% 90% at 50% 120%, #050d09 0%, transparent 60%),
+    linear-gradient(var(--felt-1), var(--felt-0));
+}
+/* A pool of lamp light that drifts after the cursor across the felt. */
+.desk .pool {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(42vmax circle at calc(var(--lx, 0.5) * 100%) calc(var(--ly, 0.35) * 100%), #4d8a6c55 0%, #2e5a4520 40%, transparent 70%);
+  mix-blend-mode: screen;
+}
+.desk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Booth lamp: when the camera is live the room warms to cream and lights faces like a softbox. */
+.desk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-io);
+  background:
+    radial-gradient(70% 60% at 50% 40%, #fffaf0 0%, #f4ead8 55%, #e2d4ba 100%);
+}
+html[data-lamp] .desk::after {
+  opacity: 1;
+}
+
+/* Airmail frame around the whole viewport. */
+.frame {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  padding: 5px;
+  background: repeating-linear-gradient(-45deg, var(--crimson) 0 14px, var(--cream) 14px 21px, var(--pine) 21px 35px, var(--cream) 35px 42px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-in 1.4s var(--ease-out) both;
+}
+@keyframes frame-in {
+  from {
+    clip-path: inset(50% 50% 50% 50%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--brass-2);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+::selection {
+  background: var(--crimson);
+  color: var(--cream);
+}
+
+/* A typed postal reference: only where it carries real information (dispatch numbers, frame counts). */
+.slip {
+  margin: 0;
+  font: 400 13px/1.3 var(--mono);
+  color: var(--fg-dim);
+  transition: color 1.2s var(--ease-io);
+}
+
+/* Booth tickets: the primary action is a notched, stub-perforated ticket. */
+.btn {
+  --bg: var(--crimson);
+  --on: #fff3e2;
+  --notch: 9px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 0 46px 0 34px;
+  border: 0;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(to bottom, #ffffff55 0 3px, transparent 3px 7px) calc(100% - 26px) 50% / 1px 60% no-repeat,
+    radial-gradient(120% 140% at 30% 0%, #ffffff26, transparent 55%),
+    var(--bg);
+  color: var(--on);
+  font: italic 470 19px/1 var(--serif);
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  letter-spacing: 0;
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) right / 51% 100% no-repeat;
+  transition:
+    translate 0.5s var(--ease-out),
+    transform 0.25s var(--ease-out),
+    filter 0.3s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.btn:hover {
+  filter: brightness(1.12) saturate(1.05);
+}
+.btn:active {
+  transform: scale(0.97) rotate(-0.6deg);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.btn.quiet {
+  --bg: var(--cream);
+  --on: var(--ink);
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font: italic 400 17px/1.2 var(--serif);
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--fg) 40%, transparent);
+  transition: text-decoration-color 0.3s, color 1.2s var(--ease-io);
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Film grain over the whole scene, jittered on the compositor. */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -4%); }
+  60% { transform: translate(-4%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(-1%, 4%); }
+}
+
+/* Perforated postage-stamp edge: solid content box, punched holes along the padding. */
+.perf {
+  --hole: 5px;
+  padding: calc(var(--hole) * 0.8);
+  background: #f8f2e6;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, transparent calc(var(--hole) * 0.32), #000 calc(var(--hole) * 0.36)) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle, transparent calc(var(--hole) * 0.32), #000 calc(var(--hole) * 0.36)) calc(var(--hole) / -2) calc(var(--hole) / -2) / var(--hole) var(--hole);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
