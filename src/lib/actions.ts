@@ -39,3 +39,26 @@ export function tilt(node: HTMLElement, max = 5) {
     },
   };
 }
+
+/** Radio-group keyboard pattern: one tab stop, arrow keys move and select. */
+export function radios(node: HTMLElement) {
+  const items = () => [...node.querySelectorAll<HTMLElement>('[role="radio"]')];
+  const sync = () => {
+    const all = items(), on = all.find((el) => el.getAttribute("aria-checked") === "true") ?? all[0];
+    all.forEach((el) => (el.tabIndex = el === on ? 0 : -1));
+  };
+  const key = (e: KeyboardEvent) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const all = items(), i = all.indexOf(document.activeElement as HTMLElement);
+    const next = all[(i + d + all.length) % all.length];
+    next.focus();
+    next.click();
+  };
+  const mo = new MutationObserver(sync);
+  mo.observe(node, { subtree: true, attributeFilter: ["aria-checked"] });
+  node.addEventListener("keydown", key);
+  sync();
+  return { destroy: () => (mo.disconnect(), node.removeEventListener("keydown", key)) };
+}

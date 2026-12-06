@@ -24,12 +24,12 @@
 <style>
   i {
     display: inline-block;
-    width: 0.5em;
-    height: 0.95em;
-    margin-left: 2px;
-    vertical-align: -0.12em;
+    width: max(2px, 0.05em);
+    height: 0.9em;
+    margin-left: 0.08em;
+    vertical-align: -0.1em;
     background: currentColor;
-    opacity: 0.8;
+    opacity: 0.7;
   }
   i.done {
     animation: blink 1s steps(1) infinite;
