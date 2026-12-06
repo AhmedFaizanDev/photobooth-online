@@ -3,18 +3,19 @@
 export const INK = "#1c1a17";
 export const PAPER = "#f3ecdf";
 export const CRIMSON = "#a3302b";
-export const PINE = "#24493a";
+export const PINE = "#1f2c4c";
 export const POSTMARK = "#6e1f1c";
 
-const SERIF = "'Fraunces Variable', Georgia, serif";
-const MONO = "'Courier Prime', 'Courier New', monospace";
+const SERIF = "'Imbue Variable', Didot, Georgia, serif";
+const SANS = "'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif";
+const MONO = SANS;
 const COND = "'Oswald Variable', 'Arial Narrow', sans-serif";
 
 export function fontsReady() {
   return Promise.all([
-    document.fonts.load(`600 40px ${SERIF}`),
-    document.fonts.load(`italic 400 40px ${SERIF}`),
-    document.fonts.load(`400 40px ${MONO}`),
+    document.fonts.load(`500 40px ${SERIF}`),
+    document.fonts.load(`300 40px ${SERIF}`),
+    document.fonts.load(`500 40px ${SANS}`),
     document.fonts.load(`600 40px ${COND}`),
   ]).catch(() => {});
 }
@@ -90,6 +91,7 @@ export function loadImage(src: string) {
   return new Promise<HTMLImageElement>((res, rej) => {
     const i = new Image();
     i.decoding = "async";
+    i.crossOrigin = "anonymous"; // photos may come from the API on another host; keeps the canvas exportable
     i.onload = () => res(i);
     i.onerror = () => rej(new Error("Could not load " + src));
     i.src = src;
@@ -149,6 +151,18 @@ export interface PostmarkText {
   year: string;
 }
 
+/** The cancel that ties the two halves together: one city on each side of the ring. */
+export function tieMark(aCity: string, bCity: string, date = Date.now()): PostmarkText {
+  const a = aCity.trim().toLocaleUpperCase(), b = bCity.trim().toLocaleUpperCase();
+  const d = new Date(date);
+  return {
+    top: a || "NORTH POLE POST",
+    bottom: b && b !== a ? b : a ? "NORTH POLE POST" : "VERIFIED PAIR",
+    day: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }).toUpperCase(),
+    year: String(d.getFullYear()),
+  };
+}
+
 /**
  * Draw the circular postmark (plus wavy cancellation lines to the right) into a fresh canvas
  * of size (r*5.6) × (r*2.4), with ink voids. Composite it with "multiply".
@@ -170,9 +184,14 @@ export function postmark(r: number, t: PostmarkText, ink = POSTMARK, waves = tru
   c.stroke();
   c.textAlign = "center";
   c.textBaseline = "middle";
-  c.font = `600 ${r * 0.2}px ${COND}`;
-  arcText(c, t.top, r * 0.83, 0, false);
-  arcText(c, t.bottom, r * 0.83, 0, true);
+  // Long city names shrink to keep inside their half of the ring.
+  for (const [text, bottom] of [[t.top, false], [t.bottom, true]] as const) {
+    let px = r * 0.2;
+    c.font = `600 ${px}px ${COND}`;
+    const w = c.measureText(text).width + text.length * r * 0.03;
+    if (w > r * 1.9) c.font = `600 ${(px *= (r * 1.9) / w)}px ${COND}`;
+    arcText(c, text, r * 0.83, 0, bottom);
+  }
   for (const s of [-1, 1]) {
     c.beginPath();
     c.arc(s * r * 0.83, 0, r * 0.035, 0, 7);
@@ -233,11 +252,11 @@ export function wax(c: CanvasRenderingContext2D, x: number, y: number, r: number
   c.arc(0, 0, r * 0.68, 0, 7);
   c.stroke();
   c.fillStyle = "#ffffff55";
-  c.font = `italic 600 ${r * 0.62}px ${SERIF}`;
+  c.font = `600 ${r * 0.62}px ${SERIF}`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.fillText("NP", 0, r * 0.04);
   c.restore();
 }
 
-export const fonts = { SERIF, MONO, COND };
+export const fonts = { SERIF, SANS, MONO, COND };
