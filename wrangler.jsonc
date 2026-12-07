@@ -4,8 +4,9 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "assets": {
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/", "/index.html"]
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "npp", "database_id": "local-npp", "migrations_dir": "migrations" }

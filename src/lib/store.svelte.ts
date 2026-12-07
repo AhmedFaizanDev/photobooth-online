@@ -2,7 +2,7 @@
 import { api, ApiError, blobFrom, dispatches, guessCity, type Room } from "./api";
 import { sfx, stopPreview, unlock } from "./audio";
 import { type Camera, type CameraError, inAppBrowser, openCamera } from "./camera";
-import { composeStory, composeStrip, composeWallet, type Keepsake } from "./exports";
+import { composeStory, composeStrip, composeWallet, type FrameId, type Keepsake } from "./exports";
 import { develop } from "./mono";
 import { runSession, type Session } from "./session";
 import { SONGS } from "./songs";
@@ -58,6 +58,7 @@ class Booth {
   prints = $state<Partial<Record<Format, string>>>({});
   canvases: Partial<Record<Format, HTMLCanvasElement>> = {};
   format = $state<Format>("strip");
+  frame = $state<FrameId>("lacquer");
 
   left = $derived(this.role === "a" ? this.mine : (this.room?.a ?? empty()));
   right = $derived(this.role === "b" ? this.mine : (this.room?.b ?? empty()));
@@ -81,7 +82,8 @@ class Booth {
       if (this.role === "a") return this.enterSent();
       this.phase = "arrival";
     } catch (e) {
-      this.message = (e as Error).message;
+      const gone = e instanceof ApiError && (e.status === 404 || e.status === 410);
+      this.message = (e as Error).message + (gone ? " Dispatches are kept for 30 days, so ask the sender for a fresh link, or post one of your own." : "");
       this.phase = "missing";
     }
   }
@@ -281,7 +283,9 @@ class Booth {
   async share() {
     unlock();
     const touch = matchMedia("(pointer: coarse)").matches;
-    const text = `${this.aName || "Someone"} posted you half a photo strip. Finish it here:`;
+    const text = this.phase === "done"
+      ? `${this.bName || "I"} finished our strip. It’s printed:`
+      : `${this.aName || "Someone"} posted you half a photo strip. Finish it here:`;
     if (touch && navigator.share) {
       try {
         await navigator.share({ title: "North Pole Post", text, url: this.link });
@@ -343,7 +347,7 @@ class Booth {
     const r = this.room!;
     this.keepsake = {
       id: r.id, tier: r.tier, left: r.a, right: r.b!, aName: r.aName, aCity: r.aCity,
-      bName: r.bName, bCity: r.bCity, date: r.completedAt ?? Date.now(),
+      bName: r.bName, bCity: r.bCity, posted: r.createdAt, date: r.completedAt ?? Date.now(),
     };
     await this.render("strip");
     this.phase = next;
@@ -364,20 +368,34 @@ class Booth {
   }
 
   async render(f: Format) {
-    if (this.prints[f] || !this.keepsake) return;
+    const k = this.keepsake, fr = this.frame;
+    if (this.prints[f] || !k) return;
+    const strip = () => (this.canvases.strip ?? composeStrip(k, fr));
     const cv =
-      f === "strip" ? await composeStrip(this.keepsake)
-      : f === "wallet" ? await composeWallet(this.keepsake)
-      : await composeStory(this.canvases.strip ?? (await composeStrip(this.keepsake)), this.keepsake);
+      f === "strip" ? await composeStrip(k, fr)
+      : f === "wallet" ? await composeWallet(k, fr)
+      : await composeStory(await strip(), k, fr);
+    if (fr !== this.frame) return; // the frame changed while this one was drawing
     this.canvases[f] = cv;
-    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.85));
-    if (blob) this.prints = { ...this.prints, [f]: URL.createObjectURL(blob) };
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.88));
+    if (blob && fr === this.frame) this.prints = { ...this.prints, [f]: URL.createObjectURL(blob) };
   }
 
   async choose(f: Format) {
     this.format = f;
     sfx.tick();
     await this.render(f);
+  }
+
+  async chooseFrame(fr: FrameId) {
+    if (fr === this.frame) return;
+    sfx.tick();
+    Object.values(this.prints).forEach((u) => u && URL.revokeObjectURL(u));
+    this.frame = fr;
+    this.prints = {};
+    this.canvases = {};
+    await this.render(this.format);
+    this.warm();
   }
 }
 
