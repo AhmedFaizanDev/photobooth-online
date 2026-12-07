@@ -53,20 +53,20 @@
     right: 0;
     height: 50.5%;
     background:
-      radial-gradient(90% 120% at 50% 100%, #1e4031 0%, transparent 70%),
+      radial-gradient(90% 120% at 50% 100%, #5a0c13 0%, transparent 70%),
       var(--felt-0);
     transition: transform 0.9s var(--ease-io);
   }
   .half.top {
     top: 0;
     background:
-      radial-gradient(90% 120% at 50% 100%, #1e4031 0%, transparent 70%),
+      radial-gradient(90% 120% at 50% 100%, #5a0c13 0%, transparent 70%),
       var(--felt-0);
   }
   .half.bottom {
     bottom: 0;
     background:
-      radial-gradient(90% 120% at 50% 0%, #1e4031 0%, transparent 70%),
+      radial-gradient(90% 120% at 50% 0%, #5a0c13 0%, transparent 70%),
       var(--felt-0);
   }
   .leaving .top {

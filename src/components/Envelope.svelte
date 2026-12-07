@@ -12,7 +12,7 @@
   const initial = untrack(() => mode); // the seal sequence runs once, even after the parent flips mode to "sealed"
   let flapFront = $state(initial !== "seal");
   const thumbs = $derived(booth.left);
-  const today = new Date();
+  const today = new Date(booth.room?.createdAt ?? Date.now()); // the day it was posted, not the day it is opened
   const day = today.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }).toUpperCase();
 
   // Elements vanish if the envelope unmounts mid-sequence; skip quietly rather than throw.
@@ -28,7 +28,7 @@
       wax(cv.getContext("2d")!, s / 2, s / 2, s * 0.44, booth.tier.ink);
     }
     const h = pmCanvas.clientHeight * devicePixelRatio;
-    const art = postmark(h / 2.4, { top: "NORTH POLE POST", bottom: "DISPATCHED", day, year: String(today.getFullYear()) }, undefined, false);
+    const art = postmark(h / 2.4, { top: booth.aCity.trim().toLocaleUpperCase() || "NORTH POLE POST", bottom: "DISPATCHED", day, year: String(today.getFullYear()) }, undefined, false);
     pmCanvas.width = art.width;
     pmCanvas.height = art.height;
     pmCanvas.getContext("2d")!.drawImage(art, 0, 0);
@@ -216,7 +216,7 @@
     color: var(--crimson);
   }
   .name {
-    font: italic 400 calc(var(--ew) * 0.062) / 1.1 var(--serif);
+    font: 400 calc(var(--ew) * 0.062) / 1.1 var(--serif);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -323,5 +323,25 @@
   }
   .half.r {
     clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%, 56% 62%, 44% 40%);
+  }
+  /* An unbroken seal asks to be pressed. */
+  .seal:enabled::after {
+    content: "";
+    position: absolute;
+    inset: -14%;
+    border-radius: 50%;
+    border: 2px solid #f3ecdf99;
+    animation: invite 2.2s var(--ease-out) infinite;
+    pointer-events: none;
+  }
+  @keyframes invite {
+    from {
+      scale: 0.8;
+      opacity: 0.9;
+    }
+    to {
+      scale: 1.5;
+      opacity: 0;
+    }
   }
 </style>
