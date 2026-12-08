@@ -1,7 +1,7 @@
-// North Pole Post API: rooms live in D1, photographs in R2, everything expires after 30 days.
+// North Pole Post API: rooms live in D1, photographs in Workers KV, everything expires after 30 days.
 interface Env {
   DB: D1Database;
-  PHOTOS: R2Bucket;
+  PHOTOS: KVNamespace;
   ASSETS: Fetcher;
   LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -71,7 +71,9 @@ async function photos(form: FormData) {
 async function store(env: Env, id: string, key: string, files: ArrayBuffer[]) {
   await Promise.all(
     files.map((f, i) =>
-      env.PHOTOS.put(`rooms/${id}/${key}/${i}.jpg`, f, { httpMetadata: { contentType: "image/jpeg" } }),
+      // KV deletes each photo by itself after the room's life, with a day to spare.
+      // ponytail: KV free tier allows 1,000 writes a day (~125 strips); move to R2 if that becomes the limit.
+      env.PHOTOS.put(`rooms/${id}/${key}/${i}.jpg`, f, { expirationTtl: (TTL + DAY) / 1000 }),
     ),
   );
 }
@@ -80,8 +82,8 @@ async function purge(env: Env, prefix: string) {
   let cursor: string | undefined;
   do {
     const list = await env.PHOTOS.list({ prefix, cursor });
-    if (list.objects.length) await env.PHOTOS.delete(list.objects.map((o) => o.key));
-    cursor = list.truncated ? list.cursor : undefined;
+    await Promise.all(list.keys.map((k) => env.PHOTOS.delete(k.name)));
+    cursor = list.list_complete ? undefined : list.cursor;
   } while (cursor);
 }
 
@@ -151,9 +153,9 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
 
   if (req.method === "GET" && action === "photo") {
     if (key !== r.a_key && key !== r.b_key) throw new HttpError(404, "Not found.");
-    const obj = await env.PHOTOS.get(`rooms/${id}/${key}/${file}`);
+    const obj = await env.PHOTOS.get(`rooms/${id}/${key}/${file}`, "stream");
     if (!obj || !/^[0-3]\.jpg$/.test(file ?? "")) throw new HttpError(404, "Not found.");
-    return new Response(obj.body, {
+    return new Response(obj, {
       headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable", ...CORS },
     });
   }
