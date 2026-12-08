@@ -4,6 +4,8 @@ interface Env {
   PHOTOS: KVNamespace;
   ASSETS: Fetcher;
   LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
+  /** Password for /admin.html. Set with `wrangler secret put ADMIN_TOKEN`; without it the admin API is off. */
+  ADMIN_TOKEN?: string;
 }
 
 const TIERS = ["lovers", "bestie", "family"];
@@ -120,6 +122,7 @@ async function authorised(req: Request, r: Row) {
 
 async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const parts = url.pathname.split("/").filter(Boolean); // api, rooms, id, ...
+  if (parts[1] === "admin") return admin(req, env, url);
   if (parts[1] !== "rooms") throw new HttpError(404, "Not found.");
   const [, , id, action, key, file] = parts;
 
@@ -201,6 +204,22 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   }
 
   throw new HttpError(405, "Method not allowed.");
+}
+
+/** Every dispatch, newest first, for the owner's admin page. */
+async function admin(req: Request, env: Env, url: URL) {
+  if (env.LIMITER && !(await env.LIMITER.limit({ key: "admin:" + (req.headers.get("cf-connecting-ip") ?? "local") })).success)
+    throw new HttpError(429, "Too many requests. Try again in a minute.");
+  const token = req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+  const enc = new TextEncoder();
+  const ok = env.ADMIN_TOKEN && (crypto.subtle as unknown as { timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean })
+    .timingSafeEqual(enc.encode(await sha256(token)), enc.encode(await sha256(env.ADMIN_TOKEN)));
+  if (!ok) throw new HttpError(401, "Wrong password.");
+  const before = Number(url.searchParams.get("before")) || Date.now() + 1;
+  // ponytail: pages of 60 by created_at; add search if the list gets long.
+  const { results } = await env.DB.prepare("SELECT * FROM rooms WHERE created_at < ? AND expires_at > ? ORDER BY created_at DESC LIMIT 60")
+    .bind(before, Date.now()).all<Row>();
+  return json(results.map((r) => publicRoom(r, url.origin)));
 }
 
 /**

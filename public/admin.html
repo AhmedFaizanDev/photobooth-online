@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Strips · North Pole Post admin</title>
+    <style>
+      :root {
+        --bg: #1a0205;
+        --card: #2a0508;
+        --fg: #f1e9dc;
+        --dim: #f1e9dc99;
+        --rule: #f1e9dc26;
+        --brass: #c9a15a;
+        --paper: #f3eee4;
+        --ink: #17140f;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(80% 50% at 50% 0%, #5a0c13, transparent 70%), var(--bg);
+        color: var(--fg);
+        font: 15px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 28px clamp(16px, 4vw, 48px) 8px;
+      }
+      h1 {
+        margin: 0;
+        font: 400 34px/1 Didot, "Bodoni 72", Georgia, serif;
+      }
+      .count,
+      .small {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+      form.login {
+        display: grid;
+        gap: 14px;
+        width: min(360px, calc(100vw - 32px));
+        margin: 18vh auto 0;
+      }
+      input {
+        padding: 12px 14px;
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        background: #0003;
+        color: var(--fg);
+        font: inherit;
+      }
+      button {
+        padding: 11px 18px;
+        border: 0;
+        border-radius: 3px;
+        background: var(--fg);
+        color: var(--ink);
+        font: 600 14px/1 inherit;
+        cursor: pointer;
+      }
+      button.quiet {
+        background: transparent;
+        color: var(--fg);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      .error {
+        color: #ff9c8a;
+        min-height: 1.5em;
+        margin: 0;
+      }
+      .filters {
+        display: flex;
+        gap: 8px;
+        padding: 8px clamp(16px, 4vw, 48px) 0;
+      }
+      .filters button {
+        padding: 7px 12px;
+        font-size: 12px;
+      }
+      .filters button[aria-pressed="false"] {
+        background: transparent;
+        color: var(--dim);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 28px 22px;
+        padding: 24px clamp(16px, 4vw, 48px) 40px;
+      }
+      article {
+        display: grid;
+        gap: 10px;
+        align-content: start;
+      }
+      /* The strip itself: two halves meeting at the seam, on ivory. */
+      .strip {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px 1px;
+        padding: 10px 10px 12px;
+        background: var(--paper);
+        box-shadow: 0 14px 30px -12px #000c;
+        cursor: zoom-in;
+        border: 0;
+      }
+      .strip img,
+      .strip span {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background: #e3d9c5;
+        filter: grayscale(1);
+      }
+      .strip span {
+        background: repeating-linear-gradient(-45deg, #e3d9c5 0 6px, #ddd2bc 6px 12px);
+      }
+      .who {
+        font: 400 19px/1.15 Didot, "Bodoni 72", Georgia, serif;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        font-size: 12.5px;
+        color: var(--dim);
+      }
+      .status {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      .status.complete {
+        color: #8fd39e;
+      }
+      .status.in_booth {
+        color: #ecd39a;
+      }
+      .status.sent {
+        color: var(--dim);
+      }
+      .note {
+        margin: 0;
+        font-style: italic;
+        color: var(--dim);
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 12px;
+        font-size: 12.5px;
+      }
+      .actions code {
+        color: var(--brass);
+      }
+      .actions a {
+        color: var(--brass);
+      }
+      .more {
+        display: block;
+        margin: 0 auto 60px;
+      }
+      dialog {
+        max-width: 96vw;
+        max-height: 96vh;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      dialog::backdrop {
+        background: #0d0102e6;
+      }
+      dialog .strip {
+        width: min(560px, 90vw, calc((96vh - 30px) * 0.62));
+        cursor: zoom-out;
+        gap: 5px 2px;
+        padding: 18px;
+      }
+      dialog .strip img {
+        filter: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <form class="login" id="login">
+      <h1>Strips</h1>
+      <input id="pw" type="password" placeholder="Admin password" autocomplete="current-password" required />
+      <button>Open</button>
+      <p class="error" id="err"></p>
+    </form>
+
+    <div id="app" hidden>
+      <header>
+        <h1>Strips</h1>
+        <span class="count" id="count"></span>
+        <button class="quiet" id="out">Sign out</button>
+      </header>
+      <div class="filters" id="filters">
+        <button aria-pressed="true" data-f="all">All</button>
+        <button aria-pressed="false" data-f="complete">Printed</button>
+        <button aria-pressed="false" data-f="waiting">Waiting</button>
+      </div>
+      <main id="grid"></main>
+      <button class="quiet more" id="more" hidden>Load older</button>
+    </div>
+    <dialog id="zoom"></dialog>
+
+    <script>
+      // Served by the Worker; on any other host (the Vercel front end) talk to the Worker directly.
+      const API = /workers\.dev$|^localhost$|^127\./.test(location.hostname) ? "" : "https://north-pole-post.north-pole-post.workers.dev";
+      const SITE = "https://photobooth.faizanahmed.in";
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+      const day = (t) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      let rooms = [], filter = "all", token = sessionStorage.getItem("npp:admin") || "";
+
+      async function load(before) {
+        const r = await fetch(`${API}/api/admin/rooms${before ? "?before=" + before : ""}`, { headers: { authorization: "Bearer " + token } });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(body.error || "Could not load.");
+        return body;
+      }
+
+      function strip(r) {
+        const cell = (src, i, side) => (src ? `<img loading="lazy" src="${esc(src)}" alt="${side} frame ${i + 1}">` : "<span></span>");
+        return [0, 1, 2, 3].map((i) => cell(r.a?.[i], i, "Sender") + cell(r.b?.[i], i, "Recipient")).join("");
+      }
+
+      function render() {
+        const shown = rooms.filter((r) => filter === "all" || (filter === "complete") === (r.status === "complete"));
+        $("count").textContent = `${shown.length} of ${rooms.length}`;
+        $("grid").innerHTML = shown
+          .map(
+            (r) => `<article>
+              <button class="strip" data-id="${esc(r.id)}" aria-label="Enlarge strip ${esc(r.id)}">${strip(r)}</button>
+              <div class="who">${esc(r.aName || "Someone")}${r.aCity ? ` <small>in ${esc(r.aCity)}</small>` : ""} → ${esc(r.bName || r.toName || "them")}${r.bCity ? ` <small>in ${esc(r.bCity)}</small>` : ""}</div>
+              <div class="meta"><span class="status ${esc(r.status)}">${r.status === "complete" ? "Printed" : r.status === "in_booth" ? "In the booth" : "Waiting"}</span><span>Posted ${day(r.createdAt)}</span>${r.completedAt ? `<span>Printed ${day(r.completedAt)}</span>` : ""}</div>
+              ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
+              <div class="actions"><code>${esc(r.id)}</code>${r.status === "complete" ? `<a href="${SITE}/?id=${esc(r.id)}" target="_blank" rel="noopener">Open print</a>` : ""}</div>
+            </article>`,
+          )
+          .join("");
+      }
+
+      async function start() {
+        try {
+          rooms = await load();
+          $("login").hidden = true;
+          $("app").hidden = false;
+          $("more").hidden = rooms.length < 60;
+          render();
+        } catch (e) {
+          sessionStorage.removeItem("npp:admin");
+          $("err").textContent = token ? e.message : "";
+        }
+      }
+
+      $("login").onsubmit = (e) => {
+        e.preventDefault();
+        token = $("pw").value;
+        sessionStorage.setItem("npp:admin", token);
+        start();
+      };
+      $("out").onclick = () => {
+        sessionStorage.removeItem("npp:admin");
+        location.reload();
+      };
+      $("more").onclick = async () => {
+        const older = await load(rooms.at(-1).createdAt);
+        rooms = rooms.concat(older);
+        $("more").hidden = older.length < 60;
+        render();
+      };
+      $("filters").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        filter = b.dataset.f;
+        for (const x of $("filters").children) x.setAttribute("aria-pressed", x === b);
+        render();
+      };
+      $("grid").onclick = (e) => {
+        const b = e.target.closest(".strip");
+        if (!b) return;
+        $("zoom").innerHTML = `<button class="strip">${strip(rooms.find((r) => r.id === b.dataset.id))}</button>`;
+        $("zoom").showModal();
+      };
+      $("zoom").onclick = () => $("zoom").close();
+      if (token) start();
+    </script>
+  </body>
+</html>
