@@ -166,6 +166,19 @@
       .actions code {
         color: var(--brass);
       }
+      .actions .del {
+        margin-left: auto;
+        padding: 0;
+        background: none;
+        color: #ff9c8a;
+        font-size: 12.5px;
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .actions .del:disabled {
+        opacity: 0.5;
+      }
       .actions a {
         color: var(--brass);
       }
@@ -252,7 +265,7 @@
               <div class="who">${esc(r.aName || "Someone")}${r.aCity ? ` <small>in ${esc(r.aCity)}</small>` : ""} → ${esc(r.bName || r.toName || "them")}${r.bCity ? ` <small>in ${esc(r.bCity)}</small>` : ""}</div>
               <div class="meta"><span class="status ${esc(r.status)}">${r.status === "complete" ? "Printed" : r.status === "in_booth" ? "In the booth" : "Waiting"}</span><span>Posted ${day(r.createdAt)}</span>${r.completedAt ? `<span>Printed ${day(r.completedAt)}</span>` : ""}</div>
               ${r.note ? `<p class="note">“${esc(r.note)}”</p>` : ""}
-              <div class="actions"><code>${esc(r.id)}</code>${r.status === "complete" ? `<a href="${SITE}/?id=${esc(r.id)}" target="_blank" rel="noopener">Open print</a>` : ""}</div>
+              <div class="actions"><code>${esc(r.id)}</code>${r.status === "complete" ? `<a href="${SITE}/?id=${esc(r.id)}" target="_blank" rel="noopener">Open print</a>` : ""}<button class="del" data-del="${esc(r.id)}">Delete</button></div>
             </article>`,
           )
           .join("");
@@ -294,7 +307,22 @@
         for (const x of $("filters").children) x.setAttribute("aria-pressed", x === b);
         render();
       };
-      $("grid").onclick = (e) => {
+      $("grid").onclick = async (e) => {
+        const d = e.target.closest("[data-del]");
+        if (d) {
+          const r = rooms.find((x) => x.id === d.dataset.del);
+          if (!confirm(`Delete the strip from ${r.aName || "someone"} to ${r.bName || r.toName || "them"} (${r.id})?\n\nIts photos are erased and its link stops working. This can't be undone.`)) return;
+          d.disabled = true;
+          d.textContent = "Deleting…";
+          const res = await fetch(`${API}/api/admin/rooms/${encodeURIComponent(r.id)}`, { method: "DELETE", headers: { authorization: "Bearer " + token } });
+          if (!res.ok) {
+            d.disabled = false;
+            d.textContent = "Delete";
+            return alert((await res.json().catch(() => ({}))).error || "Could not delete.");
+          }
+          rooms = rooms.filter((x) => x !== r);
+          return render();
+        }
         const b = e.target.closest(".strip");
         if (!b) return;
         $("zoom").innerHTML = `<button class="strip">${strip(rooms.find((r) => r.id === b.dataset.id))}</button>`;

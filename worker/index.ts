@@ -20,7 +20,7 @@ class HttpError extends Error {
 }
 
 // The front end may be hosted elsewhere (e.g. Vercel). Auth is a bearer token, never a cookie, so any origin is safe.
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization", "access-control-max-age": "86400" };
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT, DELETE", "access-control-allow-headers": "authorization", "access-control-max-age": "86400" };
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -215,6 +215,15 @@ async function admin(req: Request, env: Env, url: URL) {
   const ok = env.ADMIN_TOKEN && (crypto.subtle as unknown as { timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean })
     .timingSafeEqual(enc.encode(await sha256(token)), enc.encode(await sha256(env.ADMIN_TOKEN)));
   if (!ok) throw new HttpError(401, "Wrong password.");
+
+  // DELETE /api/admin/rooms/:id removes the dispatch and its photographs for good.
+  const id = url.pathname.split("/")[4];
+  if (req.method === "DELETE" && id) {
+    await purge(env, `rooms/${id}/`);
+    await env.DB.prepare("DELETE FROM rooms WHERE id = ?").bind(id).run();
+    return json({ ok: true });
+  }
+  if (req.method !== "GET") throw new HttpError(405, "Method not allowed.");
   const before = Number(url.searchParams.get("before")) || Date.now() + 1;
   // ponytail: pages of 60 by created_at; add search if the list gets long.
   const { results } = await env.DB.prepare("SELECT * FROM rooms WHERE created_at < ? AND expires_at > ? ORDER BY created_at DESC LIMIT 60")
