@@ -13,6 +13,8 @@
   import Cover from "./components/Cover.svelte";
   import Docket from "./components/Docket.svelte";
   import Motes from "./components/Motes.svelte";
+  import Leaf from "./components/Leaf.svelte";
+  import Cursor from "./components/Cursor.svelte";
   import PrintSlot from "./components/PrintSlot.svelte";
   import Strip from "./components/Strip.svelte";
 
@@ -121,6 +123,8 @@
   {#if booth.flash.key}<div class="flashbulb" aria-hidden="true"></div>{/if}
 {/key}
 <div class="grain" aria-hidden="true"></div>
+{#if booth.phase === "done"}<Leaf />{/if}
+<Cursor />
 {#if intro}<Intro ondone={() => (intro = false)} />{/if}
 
 <header class="top">

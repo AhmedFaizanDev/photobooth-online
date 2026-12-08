@@ -69,7 +69,7 @@
   <div class="city there" aria-live="off" style:--glow={sky[1].color}>
     <p class="when"><i style:background={sky[1].color}></i>There {#key there[0]}<time in:fly={{ y: 6, duration: 500 }}>{clock.time(there[1])}</time>{/key}</p>
     <h2 class="name roll" style:--n={longest(there[0])}>
-      {#key there[0]}<span class="foil" in:rollIn out:rollOut>{there[0]}</span>{/key}
+      {#key there[0]}<span class="foil" in:rollIn out:rollOut>{#each there[0] as ch, i (i)}<span class="ch" style:--i={i} style:animation-delay="{i * 45}ms">{ch}</span>{/each}</span>{/key}
     </h2>
     {#key there[0]}<p class="apart" in:fly={{ y: 8, duration: 700, delay: 250 }}>{clock.gap(there[1])}{#if km}<span>·</span>{km.toLocaleString("en-GB")} km from {here}{/if}</p>{/key}
   </div>
@@ -91,7 +91,7 @@
 
   <div class="act">
     <button class="btn" use:magnetic onclick={() => booth.start()}>Open the booth</button>
-    <p class="aside">No sign-up. Photos stay on this device until you post them.</p>
+    <p class="aside">No sign-up. Photos stay on this device.</p>
     {#if outstanding}
       <button class="pending" onclick={() => dispatchEvent(new Event("npp:mail"))}>
         {outstanding === 1 ? "One dispatch is" : `${outstanding} dispatches are`} out with the post. <u>Check on {outstanding === 1 ? "it" : "them"}</u>
@@ -301,18 +301,26 @@
   .roll > * {
     grid-area: 1 / 1;
   }
-  .foil {
+  /* Each letter of the far city tumbles in a beat after the one before, like a departures board. */
+  .ch {
+    display: inline-block;
+    white-space: pre;
+    animation: flap 0.9s var(--ease-out) both;
+  }
+  @keyframes flap {
+    from {
+      transform: translateY(60%) rotateX(-80deg);
+      opacity: 0;
+    }
+  }
+  /* Foil is laid letter by letter (each letter turns on its own), the sheen offset along the word. */
+  .foil .ch {
     background: var(--foil);
-    background-size: 180% 100%;
+    background-size: 400% 100%;
+    background-position: calc(var(--i) * 12%) 0;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: foil 9s ease-in-out infinite alternate;
-  }
-  @keyframes foil {
-    to {
-      background-position: 100% 0;
-    }
   }
   .when {
     display: flex;
