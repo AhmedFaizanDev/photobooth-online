@@ -17,10 +17,13 @@ class HttpError extends Error {
   }
 }
 
+// The front end may be hosted elsewhere (e.g. Vercel). Auth is a bearer token, never a cookie, so any origin is safe.
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT", "access-control-allow-headers": "authorization", "access-control-max-age": "86400" };
+
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS },
   });
 
 function randomId(length = 12) {
@@ -95,9 +98,10 @@ async function room(env: Env, id: string) {
   return row;
 }
 
-function publicRoom(r: Row) {
+/** Photo URLs are absolute, so a front end on another host loads them from here. */
+function publicRoom(r: Row, origin: string) {
   const urls = (key: string | null) =>
-    key ? [0, 1, 2, 3].map((i) => `/api/rooms/${r.id}/photo/${key}/${i}.jpg`) : null;
+    key ? [0, 1, 2, 3].map((i) => `${origin}/api/rooms/${r.id}/photo/${key}/${i}.jpg`) : null;
   return {
     id: r.id, tier: r.tier, note: r.note, aName: r.a_name, aCity: r.a_city, toName: r.to_name,
     bName: r.b_name, bCity: r.b_city, status: r.status, createdAt: r.created_at,
@@ -143,14 +147,14 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (!id || !/^[1-9A-HJ-NP-Za-km-z]{12}$/.test(id)) throw new HttpError(404, "This dispatch could not be found.");
   const r = await room(env, id);
 
-  if (req.method === "GET" && !action) return json(publicRoom(r));
+  if (req.method === "GET" && !action) return json(publicRoom(r, url.origin));
 
   if (req.method === "GET" && action === "photo") {
     if (key !== r.a_key && key !== r.b_key) throw new HttpError(404, "Not found.");
     const obj = await env.PHOTOS.get(`rooms/${id}/${key}/${file}`);
     if (!obj || !/^[0-3]\.jpg$/.test(file ?? "")) throw new HttpError(404, "Not found.");
     return new Response(obj.body, {
-      headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable" },
+      headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=31536000, immutable", ...CORS },
     });
   }
 
@@ -166,7 +170,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       throw new HttpError(409, "Your person has already started their half.");
     }
     await purge(env, `rooms/${id}/${r.a_key}/`);
-    return json(publicRoom({ ...r, a_key: aKey }));
+    return json(publicRoom({ ...r, a_key: aKey }, url.origin));
   }
 
   if (req.method === "POST" && action === "presence") {
@@ -191,16 +195,46 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       await purge(env, `rooms/${id}/${bKey}/`);
       throw new HttpError(409, "This strip is already complete.");
     }
-    return json(publicRoom(await room(env, id)));
+    return json(publicRoom(await room(env, id), url.origin));
   }
 
   throw new HttpError(405, "Method not allowed.");
 }
 
+/**
+ * Link previews: chat apps read the page's meta tags, not the app. For a dispatch link, name the sender
+ * so the preview says who it's from, and make the image URL absolute (crawlers ignore relative ones).
+ */
+async function page(req: Request, env: Env, url: URL) {
+  const res = await env.ASSETS.fetch(req);
+  if (!res.headers.get("content-type")?.includes("text/html")) return res;
+  let title = "", description = "";
+  const id = url.searchParams.get("id");
+  if (id && /^[1-9A-HJ-NP-Za-km-z]{12}$/.test(id)) {
+    const r = await room(env, id).catch(() => null);
+    if (r) {
+      const from = r.a_name || "Someone";
+      title = r.status === "complete" ? `${from} and ${r.b_name || "their person"}, in print` : `${from} posted you half a photo strip`;
+      description = r.status === "complete"
+        ? "The strip is postmarked and printed. Open it to keep your copy."
+        : `${from}${r.a_city ? ` in ${r.a_city}` : ""} posed for four frames. Open the envelope and finish the strip beside them.`;
+    }
+  }
+  const set = (content: string) => ({ element: (el: Element) => void (content && el.setAttribute("content", content)) });
+  return new HTMLRewriter()
+    .on('meta[property="og:image"]', set(`${url.origin}/og.jpg`))
+    .on('meta[property="og:url"]', set(url.href))
+    .on('meta[property="og:title"]', set(title))
+    .on('meta[property="og:description"]', set(description))
+    .transform(res);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === "/" || url.pathname === "/index.html") return page(req, env, url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     try {
       return await api(req, env, url);
     } catch (e) {

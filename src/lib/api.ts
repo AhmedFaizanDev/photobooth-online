@@ -23,10 +23,13 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(url: string, init?: RequestInit): Promise<T> {
+/** Where the Worker lives. Empty when the page is served by the Worker itself; set VITE_API_ORIGIN when it isn't. */
+const API = (import.meta.env.VITE_API_ORIGIN ?? "").replace(/\/$/, "");
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let r: Response;
   try {
-    r = await fetch(url, init);
+    r = await fetch(API + path, init);
   } catch {
     throw new ApiError(0, "You appear to be offline. Check your connection and try again.");
   }
