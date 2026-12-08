@@ -13,18 +13,18 @@
 
 <style>
   h1 {
-    margin: 22px 0 20px;
-    font-weight: 380;
-    font-variation-settings: "SOFT" 100, "WONK" 0;
-    letter-spacing: -0.035em;
-    line-height: 0.98;
+    margin: 28px 0 18px;
+    font-family: var(--serif);
+    font-weight: 300;
+    letter-spacing: -0.025em;
+    line-height: 0.92;
     outline: none;
   }
   .lg {
-    font-size: clamp(42px, min(5vw, 8.2vh), 88px);
+    font-size: clamp(52px, min(6vw, 10vh), 96px);
   }
   .md {
-    font-size: clamp(34px, min(3.6vw, 6vh), 60px);
+    font-size: clamp(46px, min(5vw, 8.4vh), 80px);
   }
   .line {
     display: block;
@@ -39,11 +39,8 @@
   @keyframes rise {
     from {
       transform: translateY(105%) rotate(2deg);
-      font-weight: 200;
-      letter-spacing: 0.02em;
-    }
-    60% {
-      font-weight: 420;
+      letter-spacing: 0.04em;
+      opacity: 0;
     }
   }
 </style>
