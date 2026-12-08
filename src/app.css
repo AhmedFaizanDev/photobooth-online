@@ -78,6 +78,43 @@ body {
     radial-gradient(120% 70% at 50% 110%, #0f0103 0%, transparent 62%),
     linear-gradient(#55090f, #2a0407 70%, #1a0205);
 }
+/* Late sun through a tall window: three soft bars lying across the lacquer, drifting as the afternoon goes. */
+.desk .sun {
+  position: absolute;
+  inset: -40%;
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    #ffe9c4 33%,
+    transparent 37%,
+    transparent 41%,
+    #ffe9c4 44.5%,
+    #ffe9c4 46%,
+    transparent 50%,
+    transparent 54%,
+    #ffe9c4 56%,
+    transparent 58.5%
+  );
+  filter: blur(26px);
+  rotate: -8deg;
+  animation: sun 48s ease-in-out infinite alternate;
+  transition: opacity 1.2s;
+}
+@keyframes sun {
+  to {
+    translate: 9% 3%;
+  }
+}
+html[data-lamp] .desk .sun {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk .sun {
+    animation: none;
+  }
+}
 /* The lacquer's gloss: a soft highlight that slides after the cursor. */
 .desk .pool {
   position: absolute;

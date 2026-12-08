@@ -123,6 +123,11 @@ async function authorised(req: Request, r: Row) {
 async function api(req: Request, env: Env, url: URL): Promise<Response> {
   const parts = url.pathname.split("/").filter(Boolean); // api, rooms, id, ...
   if (parts[1] === "admin") return admin(req, env, url);
+  // Where the visitor is, from their connection: a better first guess at their city than the time zone.
+  if (parts[1] === "here") {
+    const cf = (req as unknown as { cf?: { city?: string; latitude?: string; longitude?: string } }).cf;
+    return json({ city: cf?.city ?? "", lat: Number(cf?.latitude) || null, lon: Number(cf?.longitude) || null });
+  }
   if (parts[1] !== "rooms") throw new HttpError(404, "Not found.");
   const [, , id, action, key, file] = parts;
 

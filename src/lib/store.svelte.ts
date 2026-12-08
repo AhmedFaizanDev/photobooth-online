@@ -2,6 +2,7 @@
 import { api, ApiError, blobFrom, dispatches, guessCity, type Room } from "./api";
 import { sfx, stopPreview, unlock } from "./audio";
 import { type Camera, type CameraError, inAppBrowser, openCamera } from "./camera";
+import { clock } from "./clock.svelte";
 import { composeStory, composeStrip, composeWallet, type FrameId, type Keepsake } from "./exports";
 import { develop } from "./mono";
 import { runSession, type Session } from "./session";
@@ -66,7 +67,27 @@ class Booth {
   lamp = $derived(this.phase === "booth" && this.camStatus === "live");
 
   // ── Routing ────────────────────────────────────────────────────────────────
+  /** Swap the time zone's city (every Indian zone is "Kolkata") for the one their connection is in. */
+  locate() {
+    const guess = guessCity();
+    api.here().then((h) => {
+      if (h.lat != null && h.lon != null) clock.at = [h.lat, h.lon];
+      if (!h.city || localStorage.getItem("npp:city")) return;
+      if (this.aCity === guess) this.aCity = h.city;
+      if (this.bCity === guess) this.bCity = h.city;
+      clock.hereCity = h.city;
+    }, () => {});
+  }
+
+  /** Remember the city they settled on, for next time. */
+  keepCity(city: string) {
+    try {
+      if (city.trim()) localStorage.setItem("npp:city", city.trim());
+    } catch {}
+  }
+
   async boot() {
+    this.locate();
     const id = new URLSearchParams(location.search).get("id");
     if (!id) return void (this.phase = "landing");
     try {
@@ -83,7 +104,7 @@ class Booth {
       this.phase = "arrival";
     } catch (e) {
       const gone = e instanceof ApiError && (e.status === 404 || e.status === 410);
-      this.message = (e as Error).message + (gone ? " Dispatches are kept for 30 days, so ask the sender for a fresh link, or post one of your own." : "");
+      this.message = (e as Error).message + (gone ? " Dispatches are kept for 7 days, so ask the sender for a fresh link, or post one of your own." : "");
       this.phase = "missing";
     }
   }
@@ -236,6 +257,7 @@ class Booth {
   // ── Person A: seal and send ────────────────────────────────────────────────
   async seal() {
     if (this.busy) return;
+    this.keepCity(this.aCity);
     this.busy = true;
     this.message = "";
     this.phase = "sealing";
@@ -323,6 +345,7 @@ class Booth {
     this.phase = "stamping";
     const choreography = sleep(2600);
     try {
+      this.keepCity(this.bCity);
       const room = await api.complete(this.id, { bName: this.bName, bCity: this.bCity }, await this.allBlobs());
       this.load(room);
       await choreography;

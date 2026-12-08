@@ -18,6 +18,8 @@
 
   const here = $derived(booth.aCity || clock.hereCity);
   const there = $derived(clock.there);
+  const km = $derived(clock.km(there[2], there[3]));
+  let field: HTMLInputElement;
   const sky = $derived([clock.sky(clock.here), clock.sky(there[1])]);
   // Size each name by its longest word so "Reykjavík" and "Lagos" both fill the column.
   const longest = (s: string) => Math.max(5, ...s.split(" ").map((w) => w.length));
@@ -34,10 +36,25 @@
 </script>
 
 <main class="cover" inert={booth.lamp} class:lit={booth.lamp}>
-  <div class="city here">
-    <p class="when"><i style:background={sky[0].color}></i>Here <time>{clock.time(clock.here)}</time></p>
-    <h2 class="name" style:--n={longest(here)}><span class="in">{here}</span></h2>
+  <div class="city here" style:--glow={sky[0].color}>
+    <p class="when"><i style:background={sky[0].color}></i>Here <time>{clock.time(clock.here)}</time><button class="fix" onclick={() => field.select()}>Not here?</button></p>
+    <h2 class="name" style:--n={longest(here)}>
+      <!-- Your city, set enormous and typed straight into: it goes on the strip and the postmark. -->
+      <input class="in" bind:this={field} bind:value={booth.aCity} placeholder={clock.hereCity} size={Math.max(3, here.length)} maxlength="24" spellcheck="false" autocomplete="address-level2" aria-label="Your city" onchange={() => booth.keepCity(booth.aCity)} onkeydown={(e) => e.key === "Enter" && field.blur()} />
+    </h2>
   </div>
+
+  <!-- The post's flight path, arcing over the strip from your city to theirs. -->
+  <svg class="route" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="gilt" x1="0" x2="1">
+        <stop offset="0" stop-color="#c9a15a" stop-opacity="0" /><stop offset=".25" stop-color="#ecd39a" /><stop offset=".75" stop-color="#c9a15a" /><stop offset="1" stop-color="#c9a15a" stop-opacity="0" />
+      </linearGradient>
+      <radialGradient id="spark"><stop offset="0" stop-color="#fff6dd" /><stop offset=".35" stop-color="#ecd39a" /><stop offset="1" stop-color="#ecd39a" stop-opacity="0" /></radialGradient>
+    </defs>
+    <path id="flight" d="M 330 262 C 430 -70, 1030 -90, 1080 548" fill="none" stroke="url(#gilt)" stroke-width="1.2" stroke-dasharray="2 7" />
+    <circle r="9" fill="url(#spark)"><animateMotion dur="7s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#flight" /></animateMotion></circle>
+  </svg>
 
   <div class="stand"><Strip /></div>
 
@@ -49,11 +66,12 @@
     <b>NP</b>
   </div>
 
-  <div class="city there" aria-live="off">
+  <div class="city there" aria-live="off" style:--glow={sky[1].color}>
     <p class="when"><i style:background={sky[1].color}></i>There {#key there[0]}<time in:fly={{ y: 6, duration: 500 }}>{clock.time(there[1])}</time>{/key}</p>
     <h2 class="name roll" style:--n={longest(there[0])}>
       {#key there[0]}<span class="foil" in:rollIn out:rollOut>{there[0]}</span>{/key}
     </h2>
+    {#key there[0]}<p class="apart" in:fly={{ y: 8, duration: 700, delay: 250 }}>{clock.gap(there[1])}{#if km}<span>·</span>{km.toLocaleString("en-GB")} km from {here}{/if}</p>{/key}
   </div>
 
   <section class="pitch">
@@ -169,8 +187,20 @@
 
   /* ── The two cities ── */
   .city {
+    position: relative;
     container-type: inline-size;
     z-index: 1;
+  }
+  /* Each name sits in the light of its own sky: dawn rose, noon cream, night blue. */
+  .city::before {
+    content: "";
+    position: absolute;
+    inset: -30% -20%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 26%, transparent), transparent);
+    filter: blur(20px);
+    transition: background 1.5s;
   }
   .here {
     grid-area: here;
@@ -194,7 +224,63 @@
   }
   .here .in {
     display: inline-block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    text-align: inherit;
+    field-sizing: content;
+    outline: none;
+    caret-color: var(--brass-2);
+    transition: border-color 0.4s;
     animation: rise-in 1.5s 0.3s var(--ease-out) both;
+  }
+  .here .in:hover,
+  .here .in:focus {
+    border-bottom-color: #c9a15a66;
+  }
+  .here .in::placeholder {
+    color: var(--fg);
+    opacity: 1;
+  }
+  .fix {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: #f1e9dc66;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.3s;
+  }
+  .fix:hover {
+    color: var(--brass-2);
+  }
+  .apart {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 16px 0 0;
+    font: 400 19px/1.3 var(--serif);
+    color: var(--fg-dim);
+  }
+  .apart span {
+    color: var(--brass);
+  }
+  .route {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: visible;
+    animation: fade-up 2s 1.4s var(--ease-out) both;
   }
   @keyframes rise-in {
     from {
@@ -399,8 +485,20 @@
     .there {
       margin-top: -6px;
     }
-    .seal {
+    .seal,
+    .route {
       display: none;
+    }
+    .apart {
+      justify-content: flex-end;
+      margin-top: 2px;
+      font-size: 14px;
+    }
+    .there {
+      flex-wrap: wrap;
+    }
+    .there .apart {
+      flex-basis: 100%;
     }
     .there {
       margin-top: -0.2em;
@@ -437,7 +535,7 @@
       margin-bottom: 0;
     }
     .stand {
-      --sw: min(calc(100vw - 84px), calc((100svh - 330px) / 1.5));
+      --sw: min(calc(100vw - 110px), calc((100svh - 380px) / 1.5));
       justify-self: center;
       margin: 4px 0;
     }

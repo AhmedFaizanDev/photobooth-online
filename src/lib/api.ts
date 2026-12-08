@@ -52,6 +52,7 @@ export const api = {
   retake: (id: string, token: string, photos: Blob[]) =>
     call<Room>(`/api/rooms/${id}/a`, { method: "PUT", body: form({}, photos), headers: { authorization: "Bearer " + token } }),
   presence: (id: string) => call(`/api/rooms/${id}/presence`, { method: "POST" }).catch(() => {}),
+  here: () => call<{ city: string; lat: number | null; lon: number | null }>("/api/here"),
   complete: (id: string, fields: { bName: string; bCity: string }, photos: Blob[]) =>
     call<Room>(`/api/rooms/${id}/b`, { method: "POST", body: form(fields, photos) }),
 };
@@ -84,9 +85,11 @@ export const dispatches = {
   },
 };
 
-/** A city guess from the time zone: no permission prompt, always editable. */
+/** A city guess: the one they last typed, else the time zone's. No permission prompt, always editable. */
 export function guessCity() {
   try {
+    const saved = localStorage.getItem("npp:city");
+    if (saved) return saved;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     const legacy: Record<string, string> = { Calcutta: "Kolkata", Saigon: "Ho Chi Minh City", Kiev: "Kyiv", Rangoon: "Yangon", Katmandu: "Kathmandu" };
     const raw = tz.split("/").pop()!.replace(/_/g, " ");

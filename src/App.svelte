@@ -110,7 +110,7 @@
   }
 </script>
 
-<div class="desk" aria-hidden="true"><div class="pool"></div></div>
+<div class="desk" aria-hidden="true"><div class="sun"></div><div class="pool"></div></div>
 <Motes />
 <div class="curtain left" class:drawn={booth.lamp} aria-hidden="true"></div>
 <div class="curtain right" class:drawn={booth.lamp} aria-hidden="true"></div>
